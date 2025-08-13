@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-web-deployment
+  labels:
+    app: nginx-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nginx-web
+  template:
+    metadata:
+      labels:
+        app: nginx-web
+    spec:
+      containers:
+      - name: nginx-web
+        image: eawangya/nginx-web:latest # Replace with your pushed image
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: nginx-config-volume
+          mountPath: /etc/nginx/conf.d/
+      volumes:
+      - name: nginx-config-volume
+        configMap:
+          name: nginx-config # Reference the ConfigMap created above
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-web-service
+spec:
+  selector:
+    app: nginx-web
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: LoadBalancer # Expose NGINX externally using a LoadBalancer (cloud providers)
+  # For local testing, you might use NodePort:
+  # type: NodePort
+  # nodePort: 30080 # Choose a port in the 30000-32767 range

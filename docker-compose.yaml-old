@@ -1,0 +1,62 @@
+version: '3.8' # Specify the Docker Compose file format version
+
+services:
+  # # MySQL Database Service
+  # mysql_db:
+  #   build:
+  #     context: ./database # Build context is the current directory
+  #     dockerfile: Dockerfile # Specify the Dockerfile for the database
+  #   container_name: mysql_db_container # Assign a custom name to the container
+  #   environment:
+  #     # These variables must match those set in Dockerfile.db and app.js
+  #     MYSQL_ROOT_PASSWORD: root_password
+  #     MYSQL_DATABASE: myapp_db
+  #     MYSQL_USER: app_user
+  #     MYSQL_PASSWORD: app_password
+  #   ports:
+  #     - "3306:3306" # Map host port 3306 to container port 3306
+  #   volumes:
+  #     # Persist MySQL data to a named volume to prevent data loss on container removal
+  #     - db_data:/var/lib/mysql
+  #     # Mount the init.sql file for database initialization
+  #     - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+  #   networks:
+  #     - app_network # Connect to the custom network
+
+  # Node.js Application Service
+  nodejs_app:
+    build:
+      context: ./app # Build context is the current directory
+      dockerfile: Dockerfile # Specify the Dockerfile for the Node.js app
+    container_name: nodejs_app_container # Assign a custom name to the container
+    env_file:
+      - .env
+    ports:
+      - "3000:3000" # Map host port 3000 to container port 3000 (for direct access/debugging)
+    # depends_on:
+    #   - mysql_db # Ensure the database service starts before the Node.js app
+    networks:
+      - app_network # Connect to the custom network
+
+  # NGINX Reverse Proxy Service
+  nginx_web:
+    build:
+      context: ./web # Build context is the current directory
+      dockerfile: Dockerfile # Specify the Dockerfile for NGINX
+    container_name: nginx_web_container # Assign a custom name to the container
+    ports:
+      - "8080:80" # Map host port 80 to container port 80 (for external access)
+    # depends_on:
+    #   - nodejs_app # Ensure the Node.js app starts before NGINX
+    networks:
+      - app_network # Connect to the custom network
+
+# Define named volumes for data persistence
+volumes:
+  db_data: # Volume for MySQL data
+  
+
+# Define a custom network for inter-service communication
+networks:
+  app_network:
+    driver: bridge # Use the default bridge network driver
